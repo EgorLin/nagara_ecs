@@ -7,7 +7,7 @@ description = "Zero-dependency inverted-hierarchical-bitmap (IBH) ECS with fixed
 license = "MIT OR Apache-2.0"
 readme = "README.md"
 repository = "https://github.com/EgorLin/nagara_ecs"
-keywords = ["ecs", "gamedev", "entity-component-system", "parallel"]
+keywords = ["ecs", "gamedev", "bitmap", "parallel"]
 categories = ["game-development", "data-structures"]
 
 [dependencies]
