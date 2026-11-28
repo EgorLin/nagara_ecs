@@ -1,0 +1,13 @@
+[package]
+name = "nagara_ecs"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+description = "Zero-dependency inverted-hierarchical-bitmap (IBH) ECS with fixed-slot pages, block/dense iteration, parallel queries, change tracking, hooks, and deterministic scheduling"
+license = "MIT OR Apache-2.0"
+readme = "README.md"
+repository = "https://github.com/EgorLin/nagara_ecs"
+keywords = ["ecs", "gamedev", "entity-component-system", "parallel"]
+categories = ["game-development", "data-structures"]
+
+[dependencies]

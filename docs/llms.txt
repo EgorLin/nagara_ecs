@@ -1,0 +1,21 @@
+# nagara_ecs v0.1.0 — AI Agent Reference
+
+- Crate: `nagara_ecs` (Rust edition 2024, MSRV 1.85, zero external dependencies).
+- Storage: Inverted Hierarchical Bitmap (IBH): 4,096-slot Chunks -> 256-slot Segments (`Page<T>`) -> 64-slot Blocks (`u64`). Components never move in memory.
+- World creation (sealed): `World::builder().config(WorldConfig { entity_capacity: 4096 * k, base_clusters: 1 }).types::<(A, B)>().tags::<(T1, T2)>().build()` (or `.try_build()`). `MAX_WORLDS = 256`.
+- Diagnostics: `world.len()`, `world.is_empty()`, `world.capacity()`, `world.stats() -> WorldStats`, `world.component_id::<T>() -> Option<ComponentId>`.
+- Entity handles: `Entity` (8 bytes: 8b WorldId + 24b local_index + 32b generation). Check liveness with `world.is_alive(e)`.
+- Entity-centric access (no `World::get`/`World::set`):
+  - Read: `world.entity(id)` -> `EntityRef::{id, has, get, read}`
+  - Write: `world.entity_mut(id)` -> `EntityMut::{id, is_alive, world, has, get, get_mut, get_mut_untracked, read, write, write_untracked, set, add, delete, set_tag, toggle_tag, apply_tag, despawn, spawn}`
+- Spawn/despawn: `world.spawn(bundle) -> EntityMut`, `world.spawn_id(bundle) -> Entity`, `world.try_spawn_id(bundle)`, `*_in`, `*_in_type`, `world.despawn(id) -> bool`.
+- ID batches on `World`: `spawn_batch`, `spawn_batch_in`, `spawn_batch_in_type`, `despawn_batch(ids)`, `set_batch(items)`, `delete_batch::<T>(ids)`.
+- Queries: `query::<F>()` or `Query::<F>::new()`.
+  - Filters (sealed): `()`, `With<T>`, `Without<T>`, `Any<T>`, `And<A, B>`, `Or<A, B>`, `Nothing`, `Added<T>`, `Changed<T>`, `Deleted<T>`, tuples.
+  - Sequential: `iter::<Q>(&w)`, `iter_mut::<Q>(&mut w)`, `dense::<Q>(&w)`, `dense_mut::<Q>(&mut w)`, `blocks::<Q>(&w)`, `blocks_mut::<Q>(&mut w)`, `entities(&mut w) -> Entities`, `exists(&w) -> bool`, `count(&w) -> usize`.
+  - Parallel: `par_iter*`, `par_dense*`, `par_blocks*` with `.threads(n)`, `.min_chunks(n)`, `.for_each`, `.for_each_batch`, `.fold`.
+  - Filter-driven batches: `q.despawn_batch(&mut w)`, `q.delete_batch::<T>(&mut w)`, `q.add_batch::<T>(&mut w)`, `q.set_batch(&mut w, val)`.
+- Tags: `impl Component for T {} impl Tag for T {}`. Filter-only (`With`/`Without`/`Any`); never borrow `&T` in query data. Use `em.set_tag::<T>()` for uninhabited `enum` tags.
+- Tracking: `world.track::<T>(TrackMask::ADDED | TrackMask::CHANGED)`, `world.track_tag::<Tag>(TrackMask::ADDED | TrackMask::DELETED)`. Manual steps require `world.begin_step()` / `world.end_step()`.
+- Hooks: `world.register_hooks::<T>(ComponentHooks::new().on_add(fn).on_replace(fn).on_remove(fn))`. `HookContext` is restricted to the event entity + `spawn_id`. `on_remove` runs after payload clear.
+- Schedule: `Schedule::new()`, `add_set::<S>()`, `add_feature(F)`, `add_system(S).in_set::<Set>().after(id).before(id).depends_on(id).run_if(...)`, `initialize(&mut w)?`, `run(&mut w, StepInput::new(dt))`, `shutdown(&mut w)`. `System` implements `fn update(&mut self, ctx: &mut SystemContext<'_>)`.

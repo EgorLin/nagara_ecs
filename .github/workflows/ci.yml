@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - run: cargo test --all-targets
+      - run: cargo test --doc
+      - run: cargo clippy --all-targets -- -D warnings
+      - run: RUSTDOCFLAGS="-D warnings" cargo doc --no-deps
+      - run: |
+          cargo run --example basic
+          cargo run --example parallel
+          cargo run --example hooks_tracking
+          cargo run --example schedule
+
+  miri:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@nightly
+        with:
+          components: miri
+      - run: |
+          cargo +nightly miri test --lib storage::page::tests
+          cargo +nightly miri test --lib storage::column::tests
+          cargo +nightly miri test --lib storage::directory::tests
+          cargo +nightly miri test --lib world::entities::tests::wide_despawn
+          cargo +nightly miri test --lib world::entities::tests::filtered_batch_despawn
+          cargo +nightly miri test --test public_api
+          cargo +nightly miri test --test structural_traversal
