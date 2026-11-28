@@ -3,6 +3,7 @@
   <img src="https://img.shields.io/badge/edition-2024-orange?style=for-the-badge" alt="Rust Edition 2024">
   <img src="https://img.shields.io/badge/dependencies-0-brightgreen?style=for-the-badge" alt="Zero Dependencies">
   <img src="https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-lightgrey?style=for-the-badge" alt="MIT OR Apache-2.0">
+  <a href="https://github.com/EgorLin/nagara_ecs_bench"><img src="https://img.shields.io/badge/benchmarks-nagara__ecs__bench-purple?style=for-the-badge" alt="Benchmarks"></a>
 </p>
 
 # nagara_ecs — Rust Inverted Hierarchical Bitmap ECS
@@ -26,6 +27,7 @@
 
 - [Installation](#installation)
 - [Concept](#concept)
+- [Why nagara_ecs & Benchmarks](#why-nagara_ecs--benchmarks)
 - [Quick Start](#quick-start)
 - [Features](docs/features.md)
   - [World](docs/features/world.md)
@@ -67,6 +69,17 @@ cargo add nagara_ecs
 - Adding or removing a component flips a bit in `O(1)` without copying or relocating any other component on that entity.
 - Entity index space is organized into **chunks (4,096 slots)** → **segments (256 slots)** → **blocks (64 slots)**. Queries intersect bitmaps at chunk level first (skipping 4,096 slots at once), then refine at 64-slot blocks.
 - Contiguous occupied slot runs expose `&[T]` and `&mut [T]` slices directly via `Query::dense` / `Query::dense_mut` without crossing holes.
+
+## Why nagara_ecs & Benchmarks
+
+- **Zero-migration structural edits:** adding or removing components flips a presence bit in `O(1)` without moving or copying other components — excelling under heavy component churn (`add` / `remove` / `add+remove`).
+- **Scales cleanly to wide schemas (`64–1,024+` component types):** hierarchical bitmap intersection avoids archetype fragmentation, maintaining top throughput across single-threaded, block/slice, and parallel queries as component variety grows.
+- **Block-level change tracking (`Added`, `Changed`, `Deleted`):** skips untouched 64-slot blocks in `O(1)` (`~0.23 ns/entity` at 100k entities with 10% modified blocks).
+- **Direct random access & compact dense footprint:** fixed 256-slot page indexing delivers fast random entity lookups (`~18.9 ns/entity` at 100k entities) and minimal live heap overhead on dense workloads.
+- **Built-in zero-dependency parallelism:** persistent `std` worker pool with chunk-sharded mutable queries (`par_iter_mut`, `par_dense_mut`, `par_blocks_mut`), deterministic `.fold()`, and zero timed allocations.
+- **Ergonomic entity-centric loops without command buffers:** `Query::entities` yields birth-fenced `EntityMut` handles for immediate `spawn`, `despawn`, component edits, and uninhabited `enum` tag updates inside a standard `for` loop.
+
+Full reproducible cross-framework benchmarks, methodology, raw CSVs, and speed/memory leaderboards are published in [`nagara_ecs_bench`](https://github.com/EgorLin/nagara_ecs_bench).
 
 ## Quick Start
 
